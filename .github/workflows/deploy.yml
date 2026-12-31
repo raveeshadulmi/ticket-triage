@@ -1,0 +1,34 @@
+name: 2 - Deploy approved model
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Model version to deploy. Empty means the newest approved one. For a rollback, type the older version.
+        type: string
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+concurrency: model-deployment
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.10"}
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Deploy and verify
+        env:
+          VERSION: ${{ inputs.version }}
+        run: python deploy/deploy_model.py ${VERSION:+--version "$VERSION"}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: {name: deployment-evidence, path: build/evidence}

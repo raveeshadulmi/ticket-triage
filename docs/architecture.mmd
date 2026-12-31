@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph release["1. Releasing a model"]
+    direction LR
+    start["GitHub Actions:<br/>Train workflow"] --> prep["Prepare and<br/>mask data"] --> fit["Train"] --> evaluate["Evaluate on<br/>unseen wordings"] --> gate{"Quality<br/>gate"}
+    gate -- fail --> stop["Rejected,<br/>not registered"]
+    gate -- pass --> registry["Model Registry:<br/>new version, pending"] --> person["Person<br/>approves"] --> deploy["GitHub Actions:<br/>Deploy workflow<br/>and live check"]
+  end
+  subgraph app["2. Handling a ticket"]
+    direction LR
+    ticket["Support<br/>ticket"] --> mask["Mask personal<br/>details"] -- signed request --> endpoint["SageMaker endpoint:<br/>picks the team"] --> bedrock["Gemini drafts the note,<br/>Bedrock guardrail<br/>screens it"] --> checks{"Output<br/>checks"}
+    checks -- pass --> note["Handover note<br/>for the team"]
+    checks -- fail --> template["Template note,<br/>manual review"]
+    bedrock -. unavailable .-> template
+  end
+  release == "approved version goes live" ==> app
+  classDef pipeline fill:#d9f0ea,stroke:#2a7f6b
+  class prep,fit,evaluate,gate pipeline

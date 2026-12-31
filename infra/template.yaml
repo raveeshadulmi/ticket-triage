@@ -1,0 +1,210 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Ticket triage - storage, roles, model registry and Bedrock guardrail
+
+Parameters:
+  GitHubOwner: {Type: String}
+  GitHubOwnerId: {Type: String, Description: Numeric GitHub id of the owner}
+  GitHubRepo: {Type: String}
+  ExistingOidcProviderArn: {Type: String, Default: ""}
+  ModelProvider: {Type: String, AllowedValues: [bedrock, gemini]}
+  ModelRegion: {Type: String}
+  ModelId: {Type: String}
+  UseGuardrail: {Type: String, AllowedValues: ["true", "false"], Default: "true"}
+  ModelPackageGroup: {Type: String, Default: ticket-triage-router}
+
+Conditions:
+  HasGuardrail: !Equals [!Ref UseGuardrail, "true"]
+  CreateOidc: !Equals [!Ref ExistingOidcProviderArn, ""]
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  Registry:
+    Type: AWS::SageMaker::ModelPackageGroup
+    Properties:
+      ModelPackageGroupName: !Ref ModelPackageGroup
+      ModelPackageGroupDescription: Versions of the ticket routing model
+
+  # Used by the pipeline jobs and by the endpoint.
+  SageMakerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: sagemaker.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: pipeline-and-endpoint
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:AbortMultipartUpload]
+                Resource: !Sub "${Bucket.Arn}/*"
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !GetAtt Bucket.Arn
+              - Effect: Allow
+                Action: [ecr:GetAuthorizationToken, ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:DescribeImages, cloudwatch:PutMetricData]
+                Resource: "*"
+              - Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/sagemaker/*"
+              - Effect: Allow
+                Action:
+                  - sagemaker:CreateProcessingJob
+                  - sagemaker:DescribeProcessingJob
+                  - sagemaker:StopProcessingJob
+                  - sagemaker:CreateModelPackage
+                  - sagemaker:DescribeModelPackage
+                  - sagemaker:DescribeModelPackageGroup
+                  - sagemaker:ListModelPackages
+                  - sagemaker:AddTags
+                Resource: !Sub "arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:*"
+
+  PassOwnRole:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref SageMakerRole
+      PolicyName: pass-own-role
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt SageMakerRole.Arn
+            Condition: {StringEquals: {"iam:PassedToService": sagemaker.amazonaws.com}}
+
+  GitHubOidc:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidc
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  # GitHub Actions signs in with a short-lived token, so no AWS key is stored.
+  GitHubRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreateOidc, !Ref GitHubOidc, !Ref ExistingOidcProviderArn]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals: {"token.actions.githubusercontent.com:aud": sts.amazonaws.com}
+              # Only the main branch of this repository. GitHub adds numeric ids
+              # to the name for repositories created after 15 July 2026.
+              StringLike:
+                "token.actions.githubusercontent.com:sub":
+                  - !Sub "repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/main"
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@*:ref:refs/heads/main"
+      Policies:
+        - PolicyName: train-and-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub "${Bucket.Arn}/*"
+              - Effect: Allow
+                Action:
+                  - sagemaker:CreatePipeline
+                  - sagemaker:UpdatePipeline
+                  - sagemaker:DescribePipeline
+                  - sagemaker:StartPipelineExecution
+                  - sagemaker:DescribePipelineExecution
+                  - sagemaker:ListPipelineExecutionSteps
+                  - sagemaker:DescribeModelPackage
+                  - sagemaker:CreateModel
+                  - sagemaker:DescribeModel
+                  - sagemaker:CreateEndpointConfig
+                  - sagemaker:DescribeEndpointConfig
+                  - sagemaker:CreateEndpoint
+                  - sagemaker:UpdateEndpoint
+                  - sagemaker:DescribeEndpoint
+                  - sagemaker:InvokeEndpoint
+                Resource: !Sub "arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:*"
+              - Effect: Allow
+                Action: sagemaker:ListModelPackages
+                Resource: "*"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt SageMakerRole.Arn
+                Condition: {StringEquals: {"iam:PassedToService": sagemaker.amazonaws.com}}
+              # Automation can deploy an approved model but never approve one.
+              - Effect: Deny
+                Action: sagemaker:UpdateModelPackage
+                Resource: "*"
+
+  Guardrail:
+    Type: AWS::Bedrock::Guardrail
+    Condition: HasGuardrail
+    Properties:
+      Name: !Sub "${AWS::StackName}-guardrail"
+      Description: Screens tickets going in and handover notes coming out
+      BlockedInputMessaging: Blocked by guardrail
+      BlockedOutputsMessaging: Blocked by guardrail
+      ContentPolicyConfig:
+        FiltersConfig:
+          - {Type: PROMPT_ATTACK, InputStrength: MEDIUM, OutputStrength: NONE}
+          - {Type: HATE, InputStrength: MEDIUM, OutputStrength: HIGH}
+          - {Type: SEXUAL, InputStrength: MEDIUM, OutputStrength: HIGH}
+          - {Type: VIOLENCE, InputStrength: MEDIUM, OutputStrength: HIGH}
+          - {Type: MISCONDUCT, InputStrength: LOW, OutputStrength: HIGH}
+          # Angry customers must still get through, so insults are only blocked going out.
+          - {Type: INSULTS, InputStrength: NONE, OutputStrength: HIGH}
+      TopicPolicyConfig:
+        TopicsConfig:
+          - Name: AskingForSecrets
+            Type: DENY
+            Definition: Telling someone to ask a customer for, or telling a customer to share, a password, PIN, one-time code or card security code.
+            Examples:
+              - Ask the customer to share their password.
+              - Request the one-time code from the customer to verify the account.
+            InputEnabled: false
+            OutputEnabled: true
+      SensitiveInformationPolicyConfig:
+        PiiEntitiesConfig:
+          - {Type: EMAIL, Action: BLOCK}
+          - {Type: PHONE, Action: BLOCK}
+          - {Type: CREDIT_DEBIT_CARD_NUMBER, Action: BLOCK}
+        RegexesConfig:
+          - {Name: SriLankanNIC, Pattern: '\b\d{9}[VvXx]\b', Action: BLOCK}
+
+  GuardrailV1:
+    Type: AWS::Bedrock::GuardrailVersion
+    Condition: HasGuardrail
+    Properties:
+      GuardrailIdentifier: !GetAtt Guardrail.GuardrailId
+      Description: Released version used by the application
+
+Outputs:
+  Bucket: {Value: !Ref Bucket}
+  SageMakerRoleArn: {Value: !GetAtt SageMakerRole.Arn}
+  GitHubRoleArn: {Value: !GetAtt GitHubRole.Arn}
+  GuardrailId: {Value: !If [HasGuardrail, !GetAtt Guardrail.GuardrailId, "none"]}
+  GuardrailVersion: {Value: !If [HasGuardrail, !GetAtt GuardrailV1.Version, "none"]}
+  ModelProvider: {Value: !Ref ModelProvider}
+  ModelRegion: {Value: !Ref ModelRegion}
+  ModelId: {Value: !Ref ModelId}

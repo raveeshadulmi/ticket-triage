@@ -1,0 +1,41 @@
+{
+  "stack_name": "ticket-triage",
+  "pipeline_name": "ticket-triage-pipeline",
+  "model_package_group": "ticket-triage-router",
+  "endpoint_name": "ticket-triage-router",
+  "serverless_memory_mb": 2048,
+  "serverless_max_concurrency": 2,
+  "min_routing_confidence": 0.5,
+  "sklearn_tag": "1.2-1-cpu-py3",
+  "sklearn_accounts": {
+    "ap-south-1": "720646828776",
+    "us-east-1": "683313688378",
+    "us-east-2": "257758044811",
+    "us-west-2": "246618743249",
+    "eu-west-1": "141502667606",
+    "eu-west-2": "764974769150",
+    "eu-north-1": "662702820516",
+    "ap-northeast-1": "354813040037",
+    "ap-southeast-1": "121021644041",
+    "ap-southeast-2": "783357654285"
+  },
+  "pipeline_instance": "ml.t3.medium",
+  "max_reply_tokens": 1500,
+  "bedrock_regions": [
+    "us-east-1",
+    "us-west-2"
+  ],
+  "bedrock_preferred": [
+    "mistral.ministral-3-8b-instruct",
+    "google.gemma-3-12b-it",
+    "mistral.mistral-large-3-675b-instruct",
+    "apac.amazon.nova-lite-v1:0",
+    "amazon.nova-lite-v1:0",
+    "openai.gpt-oss-20b-1:0"
+  ],
+  "gemini_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-latest"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "macro_f1": 0.85,
+  "min_team_recall": 0.70,
+  "lift_over_baseline": 0.40
+}
