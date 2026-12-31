@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: normal registers a model, bad-model proves that the gate stops one
+        description: normal registers a model, bad-model proves that the gate stops one, retry continues a failed normal run
         type: choice
-        options: [normal, bad-model]
+        options: [normal, bad-model, retry]
         default: normal
 permissions:
   id-token: write # lets GitHub sign in to AWS without a stored key
@@ -24,7 +24,7 @@ jobs:
           mask-aws-account-id: true
       - run: pip install -r requirements.txt
       - name: Run the SageMaker pipeline
-        run: python pipeline/run_pipeline.py ${{ inputs.mode == 'bad-model' && '--bad-model' || '' }}
+        run: python pipeline/run_pipeline.py ${{ inputs.mode != 'normal' && format('--{0}', inputs.mode) || '' }}
       - uses: actions/upload-artifact@v6
         if: always()
         with: {name: pipeline-evidence, path: build/evidence}

@@ -4,6 +4,8 @@
 
 **Architecture.** A TF-IDF and logistic regression model is enough for short tickets, trains in seconds and is easy to explain. A SageMaker Pipeline prepares the data, trains, evaluates and registers the model. Training runs as a SageMaker processing job because new AWS accounts start with a limit of zero training jobs. The endpoint is serverless, so it costs nothing while idle, at the price of a slow first reply. GitHub Actions signs in to AWS with short-lived tokens, so no AWS key is stored. Training and deployment are separate workflows. The note is written by Google Gemini, a managed model, because Amazon Bedrock refused every model on this new AWS account. Both sit behind one interface, so moving to Bedrock needs only a new setup run.
 
+**Relation to the workshop.** The pipeline, registry, approval and separate deployment follow the course workshop's design, but no files were copied from it. This project has its own use case, data and three-part gate, and adds masking, reply checks and a template fallback. It has no automatic rollback on a latency alarm, which the workshop showed.
+
 **Registration criteria.** The test set holds only wordings that the model has never seen. A model is registered only if it meets all three limits in `ml/gate.json`:
 
 | Measure | Limit | Reason |

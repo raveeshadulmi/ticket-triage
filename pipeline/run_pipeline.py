@@ -2,6 +2,7 @@
 
   python pipeline/run_pipeline.py                 normal run
   python pipeline/run_pipeline.py --bad-model     run that the gate must stop
+  python pipeline/run_pipeline.py --retry         continue the last failed normal run from the failed step
 """
 import argparse
 import hashlib
@@ -9,6 +10,7 @@ import json
 import pathlib
 import sys
 import time
+import uuid
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from common import CONFIG, ROOT, save_evidence, session, sklearn_image, stack_outputs  # noqa: E402
@@ -28,14 +30,9 @@ def upload(s3, bucket):
     return {"CodeUri": base + "code/" + digest, "DataUri": base + data_key}
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--bad-model", action="store_true", help="scramble most training labels")
-    a = p.parse_args()
-
-    sess = session()
+def start(sess, sm, bad_model):
+    """Upload the code and data, update the pipeline and start a new run."""
     outputs = stack_outputs(sess)
-    sm = sess.client("sagemaker")
     values = upload(sess.client("s3"), outputs["Bucket"])
     values.update(RunsUri="s3://%s/runs" % outputs["Bucket"], RoleArn=outputs["SageMakerRoleArn"],
                   ImageUri=sklearn_image(sess.region_name),
@@ -48,13 +45,43 @@ def main():
         sm.update_pipeline(**request)
     except sm.exceptions.ResourceNotFound:
         sm.create_pipeline(**request)
-
     arn = sm.start_pipeline_execution(
         PipelineName=CONFIG["pipeline_name"],
-        PipelineExecutionDisplayName="bad-model-test" if a.bad_model else "normal",
-        PipelineParameters=[{"Name": "LabelNoise", "Value": "0.9" if a.bad_model else "0"}],
+        PipelineExecutionDisplayName="bad-model-test" if bad_model else "normal",
+        PipelineParameters=[{"Name": "LabelNoise", "Value": "0.9" if bad_model else "0"}],
     )["PipelineExecutionArn"]
     print("Started", arn, "\nThis usually takes 10 to 15 minutes.")
+    return arn
+
+
+def retry(sm):
+    """Continue the newest normal run from its failed step. Finished steps are kept."""
+    runs = sm.list_pipeline_executions(PipelineName=CONFIG["pipeline_name"], SortBy="CreationTime",
+                                       SortOrder="Descending")["PipelineExecutionSummaries"]
+    runs = [r for r in runs if r.get("PipelineExecutionDisplayName") == "normal"]
+    if not runs or runs[0]["PipelineExecutionStatus"] != "Failed":
+        raise SystemExit("The newest normal run has not failed, so there is nothing to retry")
+    arn = runs[0]["PipelineExecutionArn"]
+    sm.retry_pipeline_execution(PipelineExecutionArn=arn, ClientRequestToken=uuid.uuid4().hex)
+    print("Continuing", arn, "from the failed step")
+    for _ in range(12):  # the old status can stay visible for a moment
+        if sm.describe_pipeline_execution(PipelineExecutionArn=arn)["PipelineExecutionStatus"] != "Failed":
+            break
+        time.sleep(5)
+    return arn
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--bad-model", action="store_true", help="scramble most training labels")
+    p.add_argument("--retry", action="store_true", help="continue the last failed normal run")
+    a = p.parse_args()
+    if a.retry and a.bad_model:
+        p.error("use --retry or --bad-model, not both")
+
+    sess = session()
+    sm = sess.client("sagemaker")
+    arn = retry(sm) if a.retry else start(sess, sm, a.bad_model)
 
     printed = {}
     while True:

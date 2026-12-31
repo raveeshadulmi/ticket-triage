@@ -69,6 +69,8 @@ Resources:
                   - sagemaker:CreateProcessingJob
                   - sagemaker:DescribeProcessingJob
                   - sagemaker:StopProcessingJob
+                  # The register step always asks to create the group, even when it exists.
+                  - sagemaker:CreateModelPackageGroup
                   - sagemaker:CreateModelPackage
                   - sagemaker:DescribeModelPackage
                   - sagemaker:DescribeModelPackageGroup
@@ -133,6 +135,8 @@ Resources:
                   - sagemaker:UpdatePipeline
                   - sagemaker:DescribePipeline
                   - sagemaker:StartPipelineExecution
+                  - sagemaker:RetryPipelineExecution
+                  - sagemaker:ListPipelineExecutions
                   - sagemaker:DescribePipelineExecution
                   - sagemaker:ListPipelineExecutionSteps
                   - sagemaker:DescribeModelPackage
@@ -142,6 +146,7 @@ Resources:
                   - sagemaker:DescribeEndpointConfig
                   - sagemaker:CreateEndpoint
                   - sagemaker:UpdateEndpoint
+                  - sagemaker:DeleteEndpoint
                   - sagemaker:DescribeEndpoint
                   - sagemaker:InvokeEndpoint
                 Resource: !Sub "arn:${AWS::Partition}:sagemaker:${AWS::Region}:${AWS::AccountId}:*"

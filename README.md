@@ -37,7 +37,7 @@ The script is safe to run again. It tests which foundation model answers. If Bed
 
 **2. Publish to GitHub.** Run `bash scripts/publish.sh OWNER/REPO`. It signs in through the browser, pushes the code, and sets the two repository variables that the workflows need, `AWS_REGION` and `AWS_ROLE_ARN`. Neither is a secret. Run it again later to add the collected evidence.
 
-**3. Train.** In the Actions tab, run **1 - Train and register model**. The `bad-model` mode shows the gate stopping a bad model in the cloud.
+**3. Train.** In the Actions tab, run **1 - Train and register model**. The `bad-model` mode shows the gate stopping a bad model in the cloud. The `retry` mode continues a failed normal run from the step that failed.
 
 **4. Approve.** In CloudShell:
 
@@ -88,7 +88,13 @@ The gate test trains a good model and a deliberately bad one, then applies the r
 
 ## Reused code and contributions
 
-- No workshop code is used.
+- The overall design follows the course workshop, which classified short customer complaints. The shared parts are an n-gram and logistic regression model, a SageMaker pipeline with an evaluation gate, a model registry with manual approval, a separate GitHub Actions deployment that signs in with OIDC, and Bedrock guardrails.
+- No files were copied from the workshop repositories. These parts differ from the workshop:
+  - The use case is telecom support tickets for five teams, with its own synthetic data. Testing uses only wordings that the model has not seen.
+  - The gate checks three measures instead of one, and a local test proves that it rejects a bad model.
+  - The model uses the ready-made AWS scikit-learn container and a serverless endpoint instead of custom Docker images.
+  - The foundation model writes a handover note for the chosen team. Personal details are masked first, the application checks every reply, and a template note takes over when the model fails.
+  - Rollback means deploying an older approved version again. The workshop rolled back automatically on a latency alarm, which this project does not have.
 - Services and libraries: Amazon SageMaker with the AWS scikit-learn container, Amazon Bedrock, Google Gemini, boto3, scikit-learn, pandas, and the public GitHub Actions named in the workflow files.
 - The code, documents and synthetic data were written with the help of an AI assistant (Claude).
 - My own contribution: _to be completed by the student_
