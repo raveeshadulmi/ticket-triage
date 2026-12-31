@@ -1,0 +1,67 @@
+{
+  "execution": "arn:aws:sagemaker:ap-south-1:<account>:pipeline/ticket-triage-pipeline/execution/taoapfe7x1bf",
+  "status": "Failed",
+  "steps": [
+    {
+      "StepName": "PrepareData",
+      "StartTime": "2026-12-31 05:05:27.854000+00:00",
+      "EndTime": "2026-12-31 05:10:31.413000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "ProcessingJob": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:processing-job/pipelines-taoapfe7x1bf-PrepareData-SPhOl9HwzD"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "TrainModel",
+      "StartTime": "2026-12-31 05:10:32.185000+00:00",
+      "EndTime": "2026-12-31 05:15:35.606000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "ProcessingJob": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:processing-job/pipelines-taoapfe7x1bf-TrainModel-05YCifp0be"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "EvaluateModel",
+      "StartTime": "2026-12-31 05:15:36.511000+00:00",
+      "EndTime": "2026-12-31 05:20:39.071000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "ProcessingJob": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:processing-job/pipelines-taoapfe7x1bf-EvaluateModel-NncQ6FExW7"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "QualityGate",
+      "StartTime": "2026-12-31 05:20:39.898000+00:00",
+      "EndTime": "2026-12-31 05:20:40.081000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "Condition": {
+          "Outcome": "False"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "RejectModel",
+      "StartTime": "2026-12-31 05:20:40.373000+00:00",
+      "EndTime": "2026-12-31 05:20:40.605000+00:00",
+      "StepStatus": "Failed",
+      "FailureReason": "Quality gate failed. The model was not registered. Limits: {\"macro_f1\": 0.85, \"min_team_recall\": 0.7, \"lift_over_baseline\": 0.4}",
+      "Metadata": {
+        "Fail": {
+          "ErrorMessage": "Quality gate failed. The model was not registered. Limits: {\"macro_f1\": 0.85, \"min_team_recall\": 0.7, \"lift_over_baseline\": 0.4}"
+        }
+      },
+      "AttemptCount": 1
+    }
+  ]
+}

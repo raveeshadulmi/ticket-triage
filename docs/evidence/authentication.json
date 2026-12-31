@@ -1,0 +1,15 @@
+{
+  "unsigned_status": 403,
+  "signed_reply": {
+    "team": "mobile_network",
+    "confidence": 0.9989,
+    "scores": {
+      "billing": 0.0003,
+      "broadband": 0.0005,
+      "device_support": 0.0001,
+      "mobile_network": 0.9989,
+      "sim_account": 0.0002
+    },
+    "run_id": "6iv24ixgk759"
+  }
+}

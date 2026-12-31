@@ -1,0 +1,66 @@
+{
+  "execution": "arn:aws:sagemaker:ap-south-1:<account>:pipeline/ticket-triage-pipeline/execution/6iv24ixgk759",
+  "status": "Succeeded",
+  "steps": [
+    {
+      "StepName": "PrepareData",
+      "StartTime": "2026-12-31 04:40:13.966000+00:00",
+      "EndTime": "2026-12-31 04:45:16.418000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "ProcessingJob": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:processing-job/pipelines-6iv24ixgk759-PrepareData-E6IOhzpvhR"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "TrainModel",
+      "StartTime": "2026-12-31 04:45:17.175000+00:00",
+      "EndTime": "2026-12-31 04:50:20.007000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "ProcessingJob": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:processing-job/pipelines-6iv24ixgk759-TrainModel-8aHUI136OD"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "EvaluateModel",
+      "StartTime": "2026-12-31 04:50:20.414000+00:00",
+      "EndTime": "2026-12-31 04:55:23.462000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "ProcessingJob": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:processing-job/pipelines-6iv24ixgk759-EvaluateModel-1BhjtW06AO"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "QualityGate",
+      "StartTime": "2026-12-31 04:55:24.219000+00:00",
+      "EndTime": "2026-12-31 04:55:24.771000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "Condition": {
+          "Outcome": "True"
+        }
+      },
+      "AttemptCount": 1
+    },
+    {
+      "StepName": "RegisterModel",
+      "StartTime": "2026-12-31 05:04:38.944000+00:00",
+      "EndTime": "2026-12-31 05:04:39.853000+00:00",
+      "StepStatus": "Succeeded",
+      "Metadata": {
+        "RegisterModel": {
+          "Arn": "arn:aws:sagemaker:ap-south-1:<account>:model-package/ticket-triage-router/1"
+        }
+      },
+      "AttemptCount": 1
+    }
+  ]
+}

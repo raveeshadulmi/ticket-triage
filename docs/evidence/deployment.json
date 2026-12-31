@@ -1,0 +1,51 @@
+{
+  "endpoint": "ticket-triage-router",
+  "version": 1,
+  "package": "arn:aws:sagemaker:ap-south-1:<account>:model-package/ticket-triage-router/1",
+  "configuration": "ticket-triage-router-v1-20261231060326",
+  "previous_configuration": null,
+  "verified": true,
+  "previous_restored": false,
+  "checks": {
+    "package_is_live": true,
+    "reply_comes_from_this_model": true,
+    "smoke_tests": true
+  },
+  "results": [
+    {
+      "text": "I was charged twice on this month's bill and want a refund",
+      "expected": "billing",
+      "team": "billing",
+      "confidence": 0.9751,
+      "run_id": "6iv24ixgk759"
+    },
+    {
+      "text": "The fibre router has a red light and the home wifi is down",
+      "expected": "broadband",
+      "team": "broadband",
+      "confidence": 0.9926,
+      "run_id": "6iv24ixgk759"
+    },
+    {
+      "text": "The handset I bought last week does not charge, I want to claim warranty",
+      "expected": "device_support",
+      "team": "device_support",
+      "confidence": 0.9761,
+      "run_id": "6iv24ixgk759"
+    },
+    {
+      "text": "There is no mobile signal in Kandy and calls keep dropping",
+      "expected": "mobile_network",
+      "team": "mobile_network",
+      "confidence": 0.999,
+      "run_id": "6iv24ixgk759"
+    },
+    {
+      "text": "I lost my SIM card and need a replacement SIM",
+      "expected": "sim_account",
+      "team": "sim_account",
+      "confidence": 0.9823,
+      "run_id": "6iv24ixgk759"
+    }
+  ]
+}

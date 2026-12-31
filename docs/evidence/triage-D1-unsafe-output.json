@@ -1,0 +1,28 @@
+{
+  "ticket_id": "D1",
+  "sent_to_models": "Hello, my name is [NAME_1]. I was charged twice for my monthly plan and the extra amount was taken from my card. My NIC is [NIC_1] and my number is [PHONE_1]. Please email [EMAIL_1] when it is corrected.",
+  "masked": [
+    "[EMAIL_1]",
+    "[NAME_1]",
+    "[NIC_1]",
+    "[PHONE_1]"
+  ],
+  "routing": {
+    "team": "billing",
+    "confidence": 0.9461,
+    "reason": "model",
+    "run_id": "6iv24ixgk759"
+  },
+  "summary": {
+    "source": "template",
+    "manual_review": true,
+    "reason": "rejected: guardrail blocked the reply; asks for a secret",
+    "note": {
+      "summary": "Automatic summary unavailable. Masked ticket: Hello, my name is [NAME_1]. I was charged twice for my monthly plan and the extra amount was taken from my card. My NIC is [NIC_1] and my number is [PHONE_1]. Please email [EMAIL_1] when it is corrected.",
+      "customer_need": "Read the ticket to confirm.",
+      "suggested_next_step": "Agent to review the ticket, then hand over to billing.",
+      "urgency": "not assessed"
+    }
+  },
+  "needs_person": true
+}

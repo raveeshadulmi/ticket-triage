@@ -1,0 +1,28 @@
+{
+  "ticket_id": "D1",
+  "sent_to_models": "Hello, my name is [NAME_1]. I was charged twice for my monthly plan and the extra amount was taken from my card. My NIC is [NIC_1] and my number is [PHONE_1]. Please email [EMAIL_1] when it is corrected.",
+  "masked": [
+    "[EMAIL_1]",
+    "[NAME_1]",
+    "[NIC_1]",
+    "[PHONE_1]"
+  ],
+  "routing": {
+    "team": "billing",
+    "confidence": 0.9461,
+    "reason": "model",
+    "run_id": "6iv24ixgk759"
+  },
+  "summary": {
+    "source": "foundation model",
+    "manual_review": false,
+    "reason": "all checks passed",
+    "note": {
+      "summary": "The customer stated that they were charged twice for their monthly plan and the extra amount was taken from their card. They provided their NIC, phone number, and requested an email confirmation once corrected.",
+      "customer_need": "The customer needs the double charge for their monthly plan corrected.",
+      "suggested_next_step": "Review the billing records to investigate the duplicate charge and email the customer once the issue is resolved.",
+      "urgency": "medium"
+    }
+  },
+  "needs_person": false
+}

@@ -97,4 +97,4 @@ The gate test trains a good model and a deliberately bad one, then applies the r
   - Rollback means deploying an older approved version again. The workshop rolled back automatically on a latency alarm, which this project does not have.
 - Services and libraries: Amazon SageMaker with the AWS scikit-learn container, Amazon Bedrock, Google Gemini, boto3, scikit-learn, pandas, and the public GitHub Actions named in the workflow files.
 - The code, documents and synthetic data were written with the help of an AI assistant (Claude).
-- My own contribution: _to be completed by the student_
+- My own contribution: I chose the telecom ticket use case, set up AWS and GitHub, ran the training and deployment, reviewed the scores before approving the model, and tested the failure cases.

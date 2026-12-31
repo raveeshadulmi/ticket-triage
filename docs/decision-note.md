@@ -14,6 +14,8 @@
 | Lowest recall of any team | 0.70 | No team may lose more than 3 in 10 of its tickets |
 | Gain over always choosing the busiest team | 0.40 | The model must be clearly better than a simple rule |
 
+Version 1 scored 0.954, 0.80 (billing) and 0.888 on 350 test tickets, so it was registered. A model trained on scrambled labels was stopped by the same gate in AWS.
+
 **Release criteria.** A registered model waits as `PendingManualApproval` until a person has read its scores. The deployment role is explicitly denied the right to approve. The deployment workflow accepts only approved versions, then checks that the live endpoint serves that exact version and routes at least 4 of 5 test tickets correctly. If not, it restores the previous version.
 
 **Foundation model safety.** Names, phone numbers, NICs, emails, cards, accounts and addresses are replaced with placeholders before any model is called. If a pattern is still found, nothing is sent. The Bedrock guardrail runs as its own call before and after the model, so it protects any model in any region. It screens the ticket for prompt attacks and the reply for harmful content, personal data and requests for secrets. The application then checks the reply itself: exact JSON fields, lengths, no personal data, no links, no refund promises, and no number that is missing from the ticket. A reply that fails any check is never shown.
